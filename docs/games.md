@@ -120,6 +120,17 @@ so it is filed S2; and a game busy at 80% of a core or more when the debugger li
 when the frame rate and memory held until then. A game left paused
 by the step before also stops the step as a harness problem, instead of "playing" a frozen screen. While a play step runs, [`qajev top`](jobs-and-top.md) shows the live numbers.
 
+An overlay the game's pilot works through (a dialogue, a QTE, a mini game: the adapter's `state.overlay`) may hold
+the game's clock without being a soft-lock, but not for good. Held over the step's `overlay_limit` (90 seconds unless
+the step sets it), it is an S1 soft-lock "stuck on <screen>". A game whose mini games can honestly run longer sets the
+limit on the play step, from 30 to 600 seconds. Any other value is refused when the suite loads (`qajev play` and
+`qajev plan`), so no plan can turn the check off:
+
+```yaml
+  - name: the bot plays a long run (up to 30 minutes)
+    play: {seconds: 1800, overlay_limit: 150}
+```
+
 `until` is what the step sets out to see: it ends the step early when the game's state matches (a key the state does
 not have, such as `screen`, is read from the game's look), and the step gets a check "reached game_over = true".
 Not met by the time cap, or the game over first, that check fails, with each key's last value in the detail. A soak

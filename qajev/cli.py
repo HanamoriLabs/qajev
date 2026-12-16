@@ -1131,6 +1131,7 @@ def cmd_play(args):
             native.check_judged_by(session_steps)
             native.check_window(session_steps)
             native.check_pad(session_steps)
+            native.check_overlay_limit(session_steps)
             native.check_looks(session_steps, args.suite.parent)
             from .handoff import check_handoff
             from .mackeys import check_keys
@@ -1975,6 +1976,7 @@ def cmd_plan(args):
             name, run_about = spec.get("name") or args.file.stem, about(spec.get("about"), "about")
             native.check_window(spec["steps"])
             native.check_pad(spec["steps"])
+            native.check_overlay_limit(spec["steps"])
             native.check_looks(spec["steps"], args.file.parent)
             from .mackeys import check_keys
 

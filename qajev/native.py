@@ -24,6 +24,9 @@ from . import chrome, config, verdict
 from .config import HOME
 from .ledger import CostCapReached
 from .lowprio import niced
+from .overlay_limit import DEFAULT_S as OVERLAY_LIMIT_S
+from .overlay_limit import check as check_overlay_limit
+from .overlay_limit import limit_of as overlay_limit_of
 
 BRIDGES = Path(__file__).parent / "bridges"
 ADAPTERS = BRIDGES / "godot" / "adapters"
@@ -918,12 +921,13 @@ def _decider_name():
 
 
 def play_for(game, *, name, seconds, until=None, decide=None, expect=None, ledger=None, run_dir=None, shots=True,
-             sample=0.5, stall_after=6.0, emit=None, every=2.0, overlay_limit=90.0, pilot_wait=30.0,
+             sample=0.5, stall_after=6.0, emit=None, every=2.0, overlay_limit=OVERLAY_LIMIT_S, pilot_wait=30.0,
              pilot_poll=0.5, strict_decisions=False, vision=False, seen=None, until_optional=False, looks_folder=None):
     """Play in real time for up to `seconds` (or `until` the game state matches): the adapter's pilot steers each
     frame; Jev makes every decision the game stops for (`decide` is its goal there); every `sample` seconds QAJev
     records fps, frame time, memory and the game state, and flags a soft-lock (the game stops advancing while
-    nothing is waiting for the player), a crash and engine errors. A decision Jev does not make is taken with the
+    nothing is waiting for the player, or an overlay holds it over `overlay_limit` seconds: overlay_limit.py), a
+    crash and engine errors. A decision Jev does not make is taken with the
     first offer to keep the game going; with `strict_decisions` it instead ends the step as a fail, nothing
     clicked, so a route run is evidence only when Jev made every choice. An `until` not met by the end of the step
     (the time cap, or game over first) fails it, unless `until_optional` (a soak that only stops early). vision: Clef
@@ -1554,6 +1558,7 @@ def run_session(game, steps, *, ledger, run_dir, shots=True, emit=None, vision=F
     """Several steps in one game session, in order: `goal` steps (Jev on the UI) and `play` steps (real-time
     play). A step that loses the game ends the session; the rest are skipped."""
     check_looks(steps, looks_folder)
+    check_overlay_limit(steps)  # also when a caller skipped the CLI's load checks: never a run past its bounds
     results = []
     unopened = None  # an app or page that would not open: the steps that use it are skipped until the next open
     fresh = 0  # where the current launch's steps begin: a relaunch revives a game an earlier step closed or lost
@@ -1650,7 +1655,7 @@ def run_session(game, steps, *, ledger, run_dir, shots=True, emit=None, vision=F
                          until_optional=bool(p.get("until_optional")), decide=p.get("decide"),
                          expect=step.get("expect"), ledger=ledger, run_dir=run_dir, shots=shots, emit=emit,
                          strict_decisions=bool(p.get("strict_decisions")), vision=bool(step.get("vision", vision)),
-                         seen=problems, looks_folder=looks_folder)
+                         overlay_limit=overlay_limit_of(p), seen=problems, looks_folder=looks_folder)
         else:
             with contextlib.suppress(NativeError):  # Jev has the controls: a game's bot would undo its moves
                 game.call(op="pilot", on=False)

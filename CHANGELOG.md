@@ -4,6 +4,13 @@ All notable changes to QAJev. The format follows [Keep a Changelog](https://keep
 
 ## Unreleased
 
+### Added
+
+- A play step's `overlay_limit`: how many seconds an overlay (a dialogue, a QTE, a mini game) may hold the game before
+  QAJev files a soft-lock. It stays 90 unless the step sets 30 to 600. `qajev play` and `qajev plan` refuse any other
+  value when the suite loads. The 90 s limit stopped I'M HIM!'s long run in a 3-on-3 pet battle, so that run sets
+  150, the game's own limit for a mini game.
+
 ### Fixed
 
 - `qajev cloud-runs` (MCP `qa_cloud_runs`) shows a box job's test counts. It listed every box job with no tests.
