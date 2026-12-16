@@ -77,7 +77,7 @@ def test_the_suite_check_names_a_step_with_no_name_by_its_place():
 def test_a_session_refuses_an_out_of_bounds_limit_before_any_step_runs(monkeypatch, tmp_path):
     given = _stub_play_for(monkeypatch)
     steps = [_play("first"), _play("hangs hidden", overlay_limit=3600)]
-    with pytest.raises(native.NativeError, match="overlay_limit takes 30 to 600 seconds, not 3600"):
+    with pytest.raises(native.NativeError, match=r"overlay_limit takes 30 to 600 seconds \(.+\), not 3600$"):
         native.run_session(_NoGame(), steps, ledger=_Ledger(), run_dir=tmp_path, shots=False)
     assert given == []  # not even the first step ran
 
