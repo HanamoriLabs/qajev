@@ -13,6 +13,8 @@ All notable changes to QAJev. The format follows [Keep a Changelog](https://keep
 
 ### Fixed
 
+- The MCP tool `qa_run_suite` now sends serial suites without `--jobs 1`. Cloud boxes refused this option before
+  any check ran. Explicit parallel requests still carry their worker count.
 - `qajev cloud-runs` (MCP `qa_cloud_runs`) shows a box job's test counts. It listed every box job with no tests.
 - `qajev cloud-runs` dates a run that never started (refused before a machine) by when it was made. Such a run was
   always listed, and an hourly look could page back to the 1000-row cap.
