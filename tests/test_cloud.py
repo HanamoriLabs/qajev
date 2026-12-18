@@ -877,6 +877,32 @@ def test_the_run_tools_take_a_runner_in_plain_words():
     assert "runner=" in mcp_server.INSTRUCTIONS
 
 
+@pytest.mark.parametrize("options", [{}, {"jobs": 1}])
+def test_serial_mcp_suite_reaches_the_cloud_without_the_parallel_flag(dash, tmp_path, options):
+    # A local build and the suite's project must travel with the check, with no local-only options.
+    (tmp_path / ".qajev").mkdir()
+    (tmp_path / ".qajev/project.toml").write_text('name = "shop"\n')
+    suite = suite_file(tmp_path, base="http://127.0.0.1:8765")
+    result = asyncio.run(mcp_server.qa_run_suite(
+        None, runner="cloud", suite_path=str(suite), serve=f"{site(tmp_path)}:8765",
+        only=["home"], cost_cap=0, **options,
+    ))
+    body = dash.created()
+    assert result["run_id"] == RUN and body["project"] == "shop"
+    assert body["serve"] == {"path": "site", "port": 8765}
+    assert body["args"][:2] == ["run", "in/s.yaml"]
+    assert "--jobs" not in body["args"]
+    assert cli.build_parser().parse_args(body["args"]).jobs == 1
+    assert body["args"][body["args"].index("--only") + 1] == "home"
+    assert float(body["args"][body["args"].index("--cost-cap") + 1]) == 0
+
+
+def test_mcp_keeps_explicit_parallel_requests_visible_to_cloud_policy(dash, tmp_path):
+    asyncio.run(mcp_server.qa_run_suite(None, runner="cloud", suite_path=str(suite_file(tmp_path)), jobs=2))
+    args = dash.created()["args"]
+    assert args[args.index("--jobs") + 1] == "2"
+
+
 def test_mcp_background_cloud_run_returns_its_id_and_qa_job_and_qa_stop_take_it(dash, monkeypatch):
     async def never(*a, **k):
         raise AssertionError("ran on this machine")

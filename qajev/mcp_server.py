@@ -23,6 +23,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from . import __version__, config, jobs
 from .config import HOME
+from .suite_args import suite_args
 
 INSTRUCTIONS = """\
 QAJev drives a real Chrome with Jev (TypeSafe) to QA websites. Use it to check that a person could do
@@ -628,7 +629,7 @@ async def qa_run_suite(
     ux_max_findings: int | None = None,
 ) -> dict:
     """Run a QAJev suite (YAML/JSON) from a file path or inline text. `only` limits to named scenarios
-    (plus their dependencies). jobs > 1 runs independent chains in parallel; keep 1 on a busy machine.
+    (plus their dependencies). Keep jobs at 1 for Cloud boxes. Higher values request parallel chains on local runs.
     allow_destructive: show delete/remove/refund/cancel... controls (every host a local dev host, or refused).
     ux: advisory (default), strict (UX findings fail), or off. Explicit ux_* options override suite values;
     omitted options keep them. Deterministic checks use no model calls.
@@ -663,12 +664,8 @@ async def qa_run_suite(
             title = f"run suite {(yaml.safe_load(suite_yaml) or {}).get('name') or 'inline'}"
         except yaml.YAMLError:
             title = "run suite (inline)"
-    args = ["run", suite_path, "--jobs", str(jobs), "--out", out_dir or str(DEFAULT_OUT),
-            *_browser_args(profile, cdp_url, headless, browser_runs)]
-    for name in only or []:
-        args += ["--only", name]
-    if cost_cap is not None:
-        args += ["--cost-cap", str(cost_cap)]
+    args = suite_args(suite_path, jobs, only, cost_cap)
+    args += ["--out", out_dir or str(DEFAULT_OUT), *_browser_args(profile, cdp_url, headless, browser_runs)]
     if _allow_commands:
         args.append("--allow-commands")
     if allow_destructive:
