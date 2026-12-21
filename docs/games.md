@@ -470,15 +470,19 @@ optionally pilots it. Three real ones ship with QAJev as examples:
 |---|---|---|
 | `qajev/bridges/godot/adapters/suho.gd` | a Godot horde-survival game | describe a menu the game draws itself; level-up decisions; pilot with touch input |
 | `qajev/bridges/godot/adapters/hypervolley.gd` | a Godot racket game | read match state; pilot with the game's own autopilot; hide online screens |
-| `qajev/bridges/web/adapters/imhim.js` | an Electron brawler | screens from DOM overlays; keys; label settings options by their row, including rows scrolled out of view (the adapter scrolls to them); count short-lived aids across looks (captions, edge markers, menus read aloud) and report saved settings; in a dev build, open the dev menu and offer its options and buttons ("Boss: Fight"); hand every decision the game's bot waits on to Jev, or, with no `decide`, to the bot's own pick; report the game's own QA flags (`window.__qaState`) as state fields, so a step can wait on one (`until: {kaigun_beaten: true}`): strings up to 200 characters, numbers and booleans, at most 50, never over the adapter's own fields |
+| `qajev/bridges/web/adapters/imhim.js` | an Electron brawler | screens from DOM overlays; keys; label settings options by their row, including rows scrolled out of view (the adapter scrolls to them); count short-lived aids across looks (captions, edge markers, menus read aloud) and report saved settings; in a dev build, open the dev menu and offer its options and buttons ("Boss: Fight"); hand every decision the game's bot waits on to Jev, or, with no `decide`, to the bot's own pick; report the game's own QA flags (`window.__qaState`) as state fields, so a step can wait on one (`until: {kaigun_beaten: true}`): strings up to 200 characters, numbers and booleans, at most 50, never over the adapter's own fields; name four boxes that are one element in the game by their own title |
 
-Two lessons from these adapters:
+Three lessons from these adapters:
 
 - **Name an action for where it leads.** Jev picks by meaning: "Go to the main menu (press Enter)" gets chosen
   for a goal in the menus, while "Press Enter to start" next to the same goal reads as no way forward.
 - **Give same-text buttons their context.** The generic look keeps only the first of identical labels, so a
   settings screen with several ON/OFF rows offers one "OFF". The I'M HIM! adapter turns them into
   "Vibration: OFF" and marks the selected one "(current)", which an `expect: {text: ...}` can check.
+- **Offer a key only where it does what its label says.** One element in a game can be several boxes. I'M HIM!'s
+  dojo opens its offer, its keys question, its pause and its graduation card as one element, and Esc leaves only
+  two of them. Offered on all four as "go to the main menu", Esc went on with a paused training, and Jev pressed
+  it 10 times. The adapter now names each box by its title and offers that key on the offer alone.
 
 When the game opens on a title screen, logos or a first-launch offer, say so in the goal ("Get past the intro
 screens and offers to the main menu, then open SETTINGS ..."). A goal that starts "From the main menu" can leave

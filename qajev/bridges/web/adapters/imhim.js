@@ -131,6 +131,23 @@ function qaState(state) {
   return out;
 }
 
+// The dojo's four boxes are one element in the game (.tut-dialog, src/ui/TutorialPanel.ts dialog()), and Esc does
+// something else in each (src/game/Tutorial.ts): it declines the first-day offer, keeps the keys as they are in HOW
+// DO YOU FIGHT?, goes on with a TRAINING PAUSED training, and leaves for the title after GRADUATED!. So each box is
+// named by its own title, and Esc is offered only on the offer: the other boxes' own buttons are their ways on and
+// out. Before, every box read as DOJO OFFER with Esc as "go to the main menu", and in TRAINING PAUSED Jev pressed it
+// 10 times and never left (I'M HIM! QA plan 72, 18 Dec 2026).
+// Returns the screen's name and the keys to offer, for the box with this title.
+function dojoBox(title, key) {
+  const box = title.toUpperCase();
+  if (box !== 'FIRST DAY?') return { screen: box || 'DOJO BOX', keys: [] };
+  // The game's JUST FIGHT and Esc both decline and go back to the title menu (Tutorial.offer on 9cf3bea); "Just
+  // fight" read to Jev as starting a run, so a goal in the menu stopped here.
+  return { screen: 'DOJO OFFER', // the name suites wait on
+    keys: [key('just_fight', 'No thanks: go to the main menu (skip the dojo)', 'Escape'),
+      key('train_first', 'Train first (the dojo)', 'Enter')] };
+}
+
 window.__qajevAdapter = {
   observe(base) {
     const $ = (sel) => document.querySelector(sel);
@@ -139,7 +156,7 @@ window.__qajevAdapter = {
     const key = (id, label, k) => ({ id, label, kind: 'key', key: k });
     const g = window.__game;
     const keys = [];
-    let screen = 'LOADING', decision = false, talkLine = 0, talkHint = '', ownPick = null;
+    let screen = 'LOADING', decision = false, talkLine = 0, talkHint = '', ownPick = null, dojoScreen = '';
 
     const title = $('.title-screen');
     const titleOn = title && title.classList.contains('on');
@@ -154,11 +171,9 @@ window.__qajevAdapter = {
       screen = 'ENDING';
       keys.push(key('skip_ending', 'Skip the ending cutscene', 'Escape'));
     } else if (on('.tut-dialog')) {
-      screen = 'DOJO OFFER';
-      // The game's JUST FIGHT and Esc both decline and go back to the title menu (Tutorial.offer on 9cf3bea); "Just
-      // fight" read to Jev as starting a run, so a goal in the menu stopped here.
-      keys.push(key('just_fight', 'No thanks: go to the main menu (skip the dojo)', 'Escape'),
-        key('train_first', 'Train first (the dojo)', 'Enter'));
+      const box = dojoBox(text('#tut-dialog-title'), key);
+      screen = dojoScreen = box.screen;
+      keys.push(...box.keys);
     } else if (on('.overlay.gameover.on')) {
       screen = 'GAME OVER';
     } else if (on('.levelup.on')) {
@@ -317,14 +332,16 @@ window.__qajevAdapter = {
 
     // What the player reads: the open screen's own text, not the menu underneath it.
     const roots = {
-      'LOGOS': '#ui > .boot-splash', 'ENDING': 'section.ecine.on', 'DOJO OFFER': '.tut-dialog',
+      'LOGOS': '#ui > .boot-splash', 'ENDING': 'section.ecine.on',
       'GAME OVER': '.overlay.gameover.on', 'LEVEL UP': '.levelup.on', 'QTE': '.qte.on', 'HERO CV': '.hero-cv.on',
       'STALL': '.stall.on', 'STALL VERDICT': '.stall.on', 'TALK': '.talk.on', 'SETTINGS': '.settings-screen.on',
       'CONTROLS': '.controls-screen.on', 'BAG': '.inv.on', 'CASE FILE': '.inv.on', 'PAUSED': '.overlay.paused.on',
       'OUTFITS': '.outfits-screen.on', 'CREDITS': '.credits-screen.on',
       'DEV TOOLS': '.devmenu', 'TITLE': '.title-screen', 'TITLE MENU': '.title-screen', 'DIFFICULTY': '.title-screen',
     };
-    const own = roots[screen] ? text(roots[screen]) : '';
+    // A dojo box is read from the box itself, under whichever name its title gave it.
+    const root = dojoScreen && screen === dojoScreen ? '.tut-dialog' : roots[screen];
+    const own = root ? text(root) : '';
     const texts = [];
     if (screen === 'LEVEL UP') texts.push('Level up! Pick one card.');
     if (ap && ap.waitingFor) texts.push('The game waits for your choice (' + ap.waitingFor + '). Pick one option.');
