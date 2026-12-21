@@ -18,6 +18,11 @@ All notable changes to QAJev. The format follows [Keep a Changelog](https://keep
 - `qajev cloud-runs` (MCP `qa_cloud_runs`) shows a box job's test counts. It listed every box job with no tests.
 - `qajev cloud-runs` dates a run that never started (refused before a machine) by when it was made. Such a run was
   always listed, and an hourly look could page back to the 1000-row cap.
+- The I'M HIM! adapter tells the dojo's four boxes apart. It read each one as `DOJO OFFER` and offered Esc as "go to
+  the main menu". In the training pause Esc goes on with the training, so Jev pressed it 10 times and never left the
+  dojo. Now only the first-day offer is `DOJO OFFER`, with that key. The other three take their own title as the
+  screen (`TRAINING PAUSED`, `HOW DO YOU FIGHT?`, `GRADUATED!`) and offer their own buttons, with no Esc. A suite that
+  waited on `screen: DOJO OFFER` for one of those three names the box's title now.
 
 ### Documentation
 
