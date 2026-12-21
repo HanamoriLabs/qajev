@@ -45,7 +45,8 @@ def _look(box):
     """What the adapter reports with `box` (its title, its buttons) on the screen."""
     assert NODE
     code = PAGE % (json.dumps(box), json.dumps(str(ADAPTER)))
-    out = subprocess.run([NODE, "-e", code], capture_output=True, text=True, timeout=30)
+    # Node writes UTF-8 (a button here holds a middle dot), whatever this machine's locale is.
+    out = subprocess.run([NODE, "-e", code], capture_output=True, encoding="utf-8", timeout=30)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)
 
